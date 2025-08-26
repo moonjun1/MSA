@@ -1,0 +1,505 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import './App.css';
+
+function App() {
+  const [activeTab, setActiveTab] = useState('users');
+  const [users, setUsers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [cart, setCart] = useState([]);
+  
+  const [newUser, setNewUser] = useState({
+    name: '',
+    email: '',
+    phone: ''
+  });
+  
+  const [newProduct, setNewProduct] = useState({
+    name: '',
+    description: '',
+    price: '',
+    stock: '',
+    category: ''
+  });
+  
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  // 사용자 목록 조회
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get('/users');
+      setUsers(response.data);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      setMessage('사용자 목록을 불러오는 데 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 상품 목록 조회
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get('/products');
+      setProducts(response.data);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+      setMessage('상품 목록을 불러오는 데 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 주문 목록 조회
+  const fetchOrders = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get('/orders');
+      setOrders(response.data);
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+      setMessage('주문 목록을 불러오는 데 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 사용자 추가
+  const handleUserSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      await axios.post('/users', newUser);
+      setNewUser({ name: '', email: '', phone: '' });
+      setMessage('사용자가 성공적으로 추가되었습니다!');
+      fetchUsers();
+    } catch (error) {
+      console.error('Error adding user:', error);
+      setMessage('사용자 추가에 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 상품 추가
+  const handleProductSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      await axios.post('/products', {
+        ...newProduct,
+        price: parseFloat(newProduct.price),
+        stock: parseInt(newProduct.stock)
+      });
+      setNewProduct({ name: '', description: '', price: '', stock: '', category: '' });
+      setMessage('상품이 성공적으로 추가되었습니다!');
+      fetchProducts();
+    } catch (error) {
+      console.error('Error adding product:', error);
+      setMessage('상품 추가에 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 사용자 삭제
+  const handleUserDelete = async (id) => {
+    if (window.confirm('정말로 이 사용자를 삭제하시겠습니까?')) {
+      try {
+        setLoading(true);
+        await axios.delete(`/users/${id}`);
+        setMessage('사용자가 성공적으로 삭제되었습니다!');
+        fetchUsers();
+      } catch (error) {
+        console.error('Error deleting user:', error);
+        setMessage('사용자 삭제에 실패했습니다.');
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  // 상품 삭제
+  const handleProductDelete = async (id) => {
+    if (window.confirm('정말로 이 상품을 삭제하시겠습니까?')) {
+      try {
+        setLoading(true);
+        await axios.delete(`/products/${id}`);
+        setMessage('상품이 성공적으로 삭제되었습니다!');
+        fetchProducts();
+      } catch (error) {
+        console.error('Error deleting product:', error);
+        setMessage('상품 삭제에 실패했습니다.');
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  // 장바구니에 추가
+  const addToCart = (product) => {
+    const existingItem = cart.find(item => item.id === product.id);
+    if (existingItem) {
+      setCart(cart.map(item => 
+        item.id === product.id 
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      ));
+    } else {
+      setCart([...cart, { ...product, quantity: 1 }]);
+    }
+    setMessage(`${product.name}이(가) 장바구니에 추가되었습니다!`);
+  };
+
+  // 주문 생성
+  const createOrder = async () => {
+    if (cart.length === 0 || users.length === 0) {
+      setMessage('장바구니가 비어있거나 사용자가 없습니다.');
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      const orderRequest = {
+        userId: users[0].id, // 첫 번째 사용자로 주문
+        items: cart.map(item => ({
+          productId: item.id,
+          quantity: item.quantity
+        }))
+      };
+      
+      await axios.post('/orders', orderRequest);
+      setCart([]);
+      setMessage('주문이 성공적으로 생성되었습니다!');
+      fetchOrders();
+    } catch (error) {
+      console.error('Error creating order:', error);
+      setMessage('주문 생성에 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'users') {
+      fetchUsers();
+    } else if (activeTab === 'products') {
+      fetchProducts();
+    } else if (activeTab === 'orders') {
+      fetchOrders();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (message) {
+      const timer = setTimeout(() => setMessage(''), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [message]);
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'users':
+        return (
+          <>
+            <section className="form-section">
+              <h2>👤 새 사용자 추가</h2>
+              <form onSubmit={handleUserSubmit} className="form">
+                <div className="form-group">
+                  <label htmlFor="name">이름:</label>
+                  <input
+                    type="text"
+                    id="name"
+                    value={newUser.name}
+                    onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="email">이메일:</label>
+                  <input
+                    type="email"
+                    id="email"
+                    value={newUser.email}
+                    onChange={(e) => setNewUser({...newUser, email: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="phone">전화번호:</label>
+                  <input
+                    type="tel"
+                    id="phone"
+                    value={newUser.phone}
+                    onChange={(e) => setNewUser({...newUser, phone: e.target.value})}
+                    placeholder="010-1234-5678"
+                  />
+                </div>
+                <button type="submit" disabled={loading} className="submit-btn">
+                  {loading ? '추가 중...' : '사용자 추가'}
+                </button>
+              </form>
+            </section>
+
+            <section className="list-section">
+              <h2>📋 사용자 목록</h2>
+              {loading && <div className="loading">로딩 중...</div>}
+              {users.length === 0 ? (
+                <div className="no-items">등록된 사용자가 없습니다.</div>
+              ) : (
+                <div className="grid">
+                  {users.map(user => (
+                    <div key={user.id} className="card">
+                      <div className="card-info">
+                        <h3>{user.name}</h3>
+                        <p>📧 {user.email}</p>
+                        <p>📱 {user.phone || 'N/A'}</p>
+                        <small>ID: {user.id}</small>
+                      </div>
+                      <button 
+                        onClick={() => handleUserDelete(user.id)}
+                        className="delete-btn"
+                        disabled={loading}
+                      >
+                        🗑️ 삭제
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        );
+
+      case 'products':
+        return (
+          <>
+            <section className="form-section">
+              <h2>📦 새 상품 추가</h2>
+              <form onSubmit={handleProductSubmit} className="form">
+                <div className="form-group">
+                  <label htmlFor="productName">상품명:</label>
+                  <input
+                    type="text"
+                    id="productName"
+                    value={newProduct.name}
+                    onChange={(e) => setNewProduct({...newProduct, name: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="description">설명:</label>
+                  <input
+                    type="text"
+                    id="description"
+                    value={newProduct.description}
+                    onChange={(e) => setNewProduct({...newProduct, description: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="price">가격:</label>
+                  <input
+                    type="number"
+                    id="price"
+                    value={newProduct.price}
+                    onChange={(e) => setNewProduct({...newProduct, price: e.target.value})}
+                    required
+                    min="0"
+                    step="0.01"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="stock">재고:</label>
+                  <input
+                    type="number"
+                    id="stock"
+                    value={newProduct.stock}
+                    onChange={(e) => setNewProduct({...newProduct, stock: e.target.value})}
+                    required
+                    min="0"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="category">카테고리:</label>
+                  <input
+                    type="text"
+                    id="category"
+                    value={newProduct.category}
+                    onChange={(e) => setNewProduct({...newProduct, category: e.target.value})}
+                  />
+                </div>
+                <button type="submit" disabled={loading} className="submit-btn">
+                  {loading ? '추가 중...' : '상품 추가'}
+                </button>
+              </form>
+            </section>
+
+            <section className="list-section">
+              <h2>📦 상품 목록</h2>
+              {loading && <div className="loading">로딩 중...</div>}
+              {products.length === 0 ? (
+                <div className="no-items">등록된 상품이 없습니다.</div>
+              ) : (
+                <div className="grid">
+                  {products.map(product => (
+                    <div key={product.id} className="card">
+                      <div className="card-info">
+                        <h3>{product.name}</h3>
+                        <p>{product.description}</p>
+                        <p><strong>가격: ₩{product.price?.toLocaleString()}</strong></p>
+                        <p>재고: {product.stock}개</p>
+                        <p>카테고리: {product.category || 'N/A'}</p>
+                        <small>ID: {product.id}</small>
+                      </div>
+                      <div className="card-actions">
+                        <button 
+                          onClick={() => addToCart(product)}
+                          className="cart-btn"
+                          disabled={loading || product.stock === 0}
+                        >
+                          🛒 장바구니
+                        </button>
+                        <button 
+                          onClick={() => handleProductDelete(product.id)}
+                          className="delete-btn"
+                          disabled={loading}
+                        >
+                          🗑️ 삭제
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        );
+
+      case 'cart':
+        return (
+          <section className="cart-section">
+            <h2>🛒 장바구니 ({cart.length})</h2>
+            {cart.length === 0 ? (
+              <div className="no-items">장바구니가 비어있습니다.</div>
+            ) : (
+              <>
+                <div className="cart-items">
+                  {cart.map(item => (
+                    <div key={item.id} className="cart-item">
+                      <div className="cart-item-info">
+                        <h4>{item.name}</h4>
+                        <p>가격: ₩{item.price?.toLocaleString()}</p>
+                        <p>수량: {item.quantity}</p>
+                        <p><strong>소계: ₩{(item.price * item.quantity)?.toLocaleString()}</strong></p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="cart-total">
+                  <h3>총 금액: ₩{cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)?.toLocaleString()}</h3>
+                  <button 
+                    onClick={createOrder}
+                    className="order-btn"
+                    disabled={loading || cart.length === 0}
+                  >
+                    {loading ? '주문 중...' : '주문하기'}
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
+        );
+
+      case 'orders':
+        return (
+          <section className="list-section">
+            <h2>📋 주문 목록</h2>
+            {loading && <div className="loading">로딩 중...</div>}
+            {orders.length === 0 ? (
+              <div className="no-items">주문이 없습니다.</div>
+            ) : (
+              <div className="grid">
+                {orders.map(order => (
+                  <div key={order.id} className="card">
+                    <div className="card-info">
+                      <h3>주문 #{order.id}</h3>
+                      <p>사용자 ID: {order.userId}</p>
+                      <p>주문일: {new Date(order.orderDate).toLocaleDateString()}</p>
+                      <p>상태: {order.status}</p>
+                      <p><strong>총 금액: ₩{order.totalAmount?.toLocaleString()}</strong></p>
+                      {order.orderItems && (
+                        <div className="order-items">
+                          <h4>주문 항목:</h4>
+                          {order.orderItems.map(item => (
+                            <div key={item.id} className="order-item">
+                              <small>{item.productName} x{item.quantity} (₩{item.price})</small>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="App">
+      <header className="App-header">
+        <h1>🏗️ MSA Demo Application</h1>
+        <p>Spring Boot Microservices + React Frontend</p>
+        
+        <nav className="tab-nav">
+          <button 
+            className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
+            onClick={() => setActiveTab('users')}
+          >
+            👤 사용자
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'products' ? 'active' : ''}`}
+            onClick={() => setActiveTab('products')}
+          >
+            📦 상품
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'cart' ? 'active' : ''}`}
+            onClick={() => setActiveTab('cart')}
+          >
+            🛒 장바구니 ({cart.length})
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
+            onClick={() => setActiveTab('orders')}
+          >
+            📋 주문
+          </button>
+        </nav>
+      </header>
+
+      <main className="App-main">
+        {message && (
+          <div className={`message ${message.includes('성공') ? 'success' : 'error'}`}>
+            {message}
+          </div>
+        )}
+
+        {renderTabContent()}
+      </main>
+    </div>
+  );
+}
+
+export default App;
