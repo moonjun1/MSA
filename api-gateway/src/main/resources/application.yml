@@ -7,18 +7,30 @@ spring:
   cloud:
     gateway:
       routes:
+        - id: user-service-auth
+          uri: lb://user-service
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=0
         - id: user-service
           uri: lb://user-service
           predicates:
             - Path=/users/**
+          filters:
+            - name: JwtAuthenticationFilter
         - id: product-service
           uri: lb://product-service
           predicates:
             - Path=/products/**
+          filters:
+            - name: JwtAuthenticationFilter
         - id: order-service
           uri: lb://order-service
           predicates:
             - Path=/orders/**
+          filters:
+            - name: JwtAuthenticationFilter
       globalcors:
         cors-configurations:
           '[/**]':

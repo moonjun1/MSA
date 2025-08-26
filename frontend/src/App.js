@@ -3,6 +3,19 @@ import axios from 'axios';
 import './App.css';
 
 function App() {
+  // 인증 관련 상태
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState('login'); // 'login' 또는 'signup'
+  const [authData, setAuthData] = useState({
+    username: '',
+    password: '',
+    name: '',
+    email: '',
+    phone: ''
+  });
+  
   const [activeTab, setActiveTab] = useState('users');
   const [users, setUsers] = useState([]);
   const [products, setProducts] = useState([]);
@@ -234,17 +247,110 @@ function App() {
     }, 3000);
   };
 
+  // 인증 관련 함수들
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      const response = await axios.post('/auth/login', {
+        username: authData.username,
+        password: authData.password
+      });
+      
+      const { token, username, name, email, role, userId } = response.data;
+      
+      // 토큰을 localStorage에 저장
+      localStorage.setItem('token', token);
+      
+      // axios 기본 헤더에 토큰 설정
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      setCurrentUser({ userId, username, name, email, role });
+      setIsAuthenticated(true);
+      setShowAuthModal(false);
+      setAuthData({ username: '', password: '', name: '', email: '', phone: '' });
+      setMessage(`🎉 환영합니다, ${name}님!`);
+      
+    } catch (error) {
+      console.error('Login error:', error);
+      setMessage('로그인에 실패했습니다: ' + (error.response?.data || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignup = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      const response = await axios.post('/auth/signup', authData);
+      
+      const { token, username, name, email, role, userId } = response.data;
+      
+      // 토큰을 localStorage에 저장
+      localStorage.setItem('token', token);
+      
+      // axios 기본 헤더에 토큰 설정
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      
+      setCurrentUser({ userId, username, name, email, role });
+      setIsAuthenticated(true);
+      setShowAuthModal(false);
+      setAuthData({ username: '', password: '', name: '', email: '', phone: '' });
+      setMessage(`🎉 회원가입 완료! 환영합니다, ${name}님!`);
+      
+    } catch (error) {
+      console.error('Signup error:', error);
+      setMessage('회원가입에 실패했습니다: ' + (error.response?.data || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    delete axios.defaults.headers.common['Authorization'];
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+    setCart([]);
+    setMessage('로그아웃되었습니다.');
+  };
+
+  // 앱 시작 시 토큰 확인
+  const checkAuthStatus = async () => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      try {
+        const response = await axios.get('/auth/validate');
+        const { username, name, email, role, userId } = response.data;
+        setCurrentUser({ userId, username, name, email, role });
+        setIsAuthenticated(true);
+      } catch (error) {
+        console.error('Token validation failed:', error);
+        localStorage.removeItem('token');
+        delete axios.defaults.headers.common['Authorization'];
+      }
+    }
+  };
+
   // 주문 생성
   const createOrder = async () => {
-    if (cart.length === 0 || users.length === 0) {
-      setMessage('장바구니가 비어있거나 사용자가 없습니다.');
+    if (!isAuthenticated) {
+      setMessage('주문하려면 로그인이 필요합니다.');
+      setShowAuthModal(true);
+      return;
+    }
+    
+    if (cart.length === 0) {
+      setMessage('장바구니가 비어있습니다.');
       return;
     }
     
     try {
       setLoading(true);
       const orderRequest = {
-        userId: users[0].id, // 첫 번째 사용자로 주문
+        userId: currentUser.userId, // 현재 인증된 사용자로 주문
         items: cart.map(item => ({
           productId: item.id,
           quantity: item.quantity
@@ -252,7 +358,7 @@ function App() {
       };
       
       console.log('Order Request:', orderRequest);
-      console.log('Users:', users);
+      console.log('Current User:', currentUser);
       console.log('Cart:', cart);
       
       await axios.post('/orders', orderRequest);
@@ -261,11 +367,21 @@ function App() {
       fetchOrders();
     } catch (error) {
       console.error('Error creating order:', error);
-      setMessage('주문 생성에 실패했습니다.');
+      if (error.response?.status === 401) {
+        setMessage('인증이 만료되었습니다. 다시 로그인해주세요.');
+        handleLogout();
+      } else {
+        setMessage('주문 생성에 실패했습니다.');
+      }
     } finally {
       setLoading(false);
     }
   };
+
+  // 앱 시작 시 인증 상태 확인
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
 
   useEffect(() => {
     if (activeTab === 'users') {
@@ -283,6 +399,15 @@ function App() {
       return () => clearTimeout(timer);
     }
   }, [message]);
+
+  // 다크모드 설정
+  useEffect(() => {
+    if (isDarkMode) {
+      document.body.classList.add('dark-mode');
+    } else {
+      document.body.classList.remove('dark-mode');
+    }
+  }, [isDarkMode]);
 
   // 로딩 스켈레톤 컴포넌트
   const LoadingSkeleton = ({ count = 3 }) => {
@@ -379,6 +504,99 @@ function App() {
             <button type="submit" className="payment-submit-btn" disabled={loading}>
               {loading ? '💳 결제 처리 중...' : '💳 결제하기'}
             </button>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
+  // 인증 모달 컴포넌트
+  const AuthModal = () => {
+    if (!showAuthModal) return null;
+
+    return (
+      <div className="payment-modal-overlay" onClick={() => setShowAuthModal(false)}>
+        <div className="payment-modal auth-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="auth-header">
+            <h3>{authMode === 'login' ? '🔐 로그인' : '👤 회원가입'}</h3>
+            <button className="modal-close" onClick={() => setShowAuthModal(false)}>×</button>
+          </div>
+          
+          <form onSubmit={authMode === 'login' ? handleLogin : handleSignup} className="payment-form">
+            <div className="form-group">
+              <label>사용자명</label>
+              <input
+                type="text"
+                placeholder="username"
+                value={authData.username}
+                onChange={(e) => setAuthData({...authData, username: e.target.value})}
+                required
+              />
+            </div>
+            
+            <div className="form-group">
+              <label>비밀번호</label>
+              <input
+                type="password"
+                placeholder="password"
+                value={authData.password}
+                onChange={(e) => setAuthData({...authData, password: e.target.value})}
+                required
+              />
+            </div>
+
+            {authMode === 'signup' && (
+              <>
+                <div className="form-group">
+                  <label>이름</label>
+                  <input
+                    type="text"
+                    placeholder="홍길동"
+                    value={authData.name}
+                    onChange={(e) => setAuthData({...authData, name: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="form-group">
+                  <label>이메일</label>
+                  <input
+                    type="email"
+                    placeholder="user@example.com"
+                    value={authData.email}
+                    onChange={(e) => setAuthData({...authData, email: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="form-group">
+                  <label>전화번호</label>
+                  <input
+                    type="tel"
+                    placeholder="010-1234-5678"
+                    value={authData.phone}
+                    onChange={(e) => setAuthData({...authData, phone: e.target.value})}
+                    required
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="payment-actions">
+              <button type="submit" className="pay-btn" disabled={loading}>
+                {loading ? '처리 중...' : (authMode === 'login' ? '로그인' : '회원가입')}
+              </button>
+              <button 
+                type="button" 
+                className="cancel-btn" 
+                onClick={() => {
+                  setAuthMode(authMode === 'login' ? 'signup' : 'login');
+                  setAuthData({ username: '', password: '', name: '', email: '', phone: '' });
+                }}
+              >
+                {authMode === 'login' ? '회원가입' : '로그인'}
+              </button>
+            </div>
           </form>
         </div>
       </div>
@@ -707,8 +925,45 @@ function App() {
   return (
     <div className="App">
       <header className="App-header">
+        <button className="theme-toggle" onClick={toggleDarkMode}>
+          {isDarkMode ? '☀️ 라이트 모드' : '🌙 다크 모드'}
+        </button>
+        
         <h1>🏗️ MSA Demo Application</h1>
         <p>Spring Boot Microservices + React Frontend</p>
+        
+        {/* 인증 상태 표시 */}
+        <div className="auth-info">
+          {isAuthenticated ? (
+            <div className="user-info">
+              <span>🙋‍♂️ {currentUser?.name}님 환영합니다!</span>
+              <button className="auth-btn logout-btn" onClick={handleLogout}>
+                🚪 로그아웃
+              </button>
+            </div>
+          ) : (
+            <div className="auth-buttons">
+              <button 
+                className="auth-btn login-btn" 
+                onClick={() => {
+                  setAuthMode('login');
+                  setShowAuthModal(true);
+                }}
+              >
+                🔐 로그인
+              </button>
+              <button 
+                className="auth-btn signup-btn" 
+                onClick={() => {
+                  setAuthMode('signup');
+                  setShowAuthModal(true);
+                }}
+              >
+                👤 회원가입
+              </button>
+            </div>
+          )}
+        </div>
         
         <nav className="tab-nav">
           <button 
@@ -747,6 +1002,10 @@ function App() {
 
         {renderTabContent()}
       </main>
+      
+      {/* 모달들 */}
+      <PaymentModal />
+      <AuthModal />
     </div>
   );
 }

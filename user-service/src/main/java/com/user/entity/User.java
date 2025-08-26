@@ -1,6 +1,7 @@
 package com.user.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -10,15 +11,48 @@ public class User {
     private Long id;
     
     private String name;
+    
+    @Column(unique = true)
     private String email;
+    
     private String phone;
     
-    public User() {}
+    // 인증 관련 필드들
+    @Column(unique = true)
+    private String username;
+    
+    private String password; // 해시된 비밀번호
+    
+    @Enumerated(EnumType.STRING)
+    private UserRole role = UserRole.USER; // 기본값: USER
+    
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    
+    public User() {
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
     
     public User(String name, String email, String phone) {
+        this();
         this.name = name;
         this.email = email;
         this.phone = phone;
+    }
+    
+    public User(String username, String password, String name, String email, String phone) {
+        this();
+        this.username = username;
+        this.password = password;
+        this.name = name;
+        this.email = email;
+        this.phone = phone;
+    }
+    
+    @PreUpdate
+    public void preUpdate() {
+        this.updatedAt = LocalDateTime.now();
     }
     
     // Getters and Setters
@@ -33,4 +67,19 @@ public class User {
     
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
+    
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+    
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+    
+    public UserRole getRole() { return role; }
+    public void setRole(UserRole role) { this.role = role; }
+    
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
