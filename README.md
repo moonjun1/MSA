@@ -4,6 +4,7 @@
 <img width="397" height="602" alt="스크린샷 2025-08-26 234206" src="https://github.com/user-attachments/assets/1013268b-3bc8-4265-b557-8410fdce06a0" />
 <img width="940" height="898" alt="스크린샷 2025-08-26 234202" src="https://github.com/user-attachments/assets/50ac2017-9b76-46e5-90cd-74345a16edcc" />
 <img width="921" height="927" alt="스크린샷 2025-08-26 232748" src="https://github.com/user-attachments/assets/144b1a39-be01-41f7-9a7a-961b374d2298" />
+<img width="1299" height="768" alt="스크린샷 2025-08-26 235828" src="https://github.com/user-attachments/assets/2c690360-a0bc-4261-b646-150b7b933dc7" />
 
 ## 🎯 주요 기능
 
