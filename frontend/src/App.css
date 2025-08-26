@@ -4,10 +4,70 @@
   box-sizing: border-box;
 }
 
+/* Light Mode */
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   background-color: #f5f5f5;
   color: #333;
+  transition: all 0.3s ease;
+}
+
+/* Dark Mode */
+body.dark-mode {
+  background-color: #1a1a1a;
+  color: #ffffff;
+}
+
+.dark-mode .App-header {
+  background: linear-gradient(135deg, #ff0062 0%, #ffaa00 100%) !important;
+}
+
+.dark-mode .form-section,
+.dark-mode .list-section,
+.dark-mode .cart-section {
+  background: #2d2d2d !important;
+  color: #ffffff;
+}
+
+.dark-mode .card {
+  background: #2d2d2d !important;
+  border: 1px solid #444 !important;
+  color: #ffffff;
+}
+
+.dark-mode .cart-item {
+  background: #2d2d2d !important;
+  border: 1px solid #444 !important;
+  color: #ffffff;
+}
+
+.dark-mode .form-group input {
+  background: #333 !important;
+  border: 2px solid #555 !important;
+  color: #ffffff;
+}
+
+.dark-mode .form-group label {
+  color: #cccccc !important;
+}
+
+/* Dark Mode Toggle */
+.theme-toggle {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(255,255,255,0.2);
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 25px;
+  color: white;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+  background: rgba(255,255,255,0.3);
 }
 
 .App {
@@ -18,12 +78,13 @@ body {
 
 .App-header {
   text-align: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #ff0062 0%, #ffaa00 100%);
   color: white;
   padding: 40px;
   border-radius: 12px;
   margin-bottom: 30px;
   box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  position: relative;
 }
 
 .App-header h1 {
@@ -425,6 +486,230 @@ body {
   margin: 2px 0;
 }
 
+/* Loading Skeleton */
+.skeleton-card {
+  background: #f5f5f5;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  padding: 20px;
+  animation: skeleton-loading 1.5s infinite linear;
+}
+
+.skeleton-header {
+  height: 20px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  border-radius: 4px;
+  margin-bottom: 15px;
+  animation: skeleton-loading 1.5s infinite linear;
+}
+
+.skeleton-text {
+  height: 15px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  border-radius: 4px;
+  margin-bottom: 10px;
+  animation: skeleton-loading 1.5s infinite linear;
+}
+
+.skeleton-text.short {
+  width: 60%;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+/* Payment Modal */
+.payment-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.payment-modal {
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 400px;
+  position: relative;
+}
+
+.dark-mode .payment-modal {
+  background: #2d2d2d;
+  color: #ffffff;
+}
+
+.payment-modal h3 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #ff0062;
+  font-size: 1.5rem;
+}
+
+.payment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.payment-form input {
+  padding: 12px;
+  border: 2px solid #e1e5e9;
+  border-radius: 8px;
+  font-size: 16px;
+  transition: border-color 0.3s ease;
+}
+
+.payment-form input:focus {
+  outline: none;
+  border-color: #ff0062;
+  box-shadow: 0 0 0 3px rgba(255, 0, 98, 0.1);
+}
+
+.payment-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.pay-btn {
+  flex: 1;
+  padding: 12px;
+  background: linear-gradient(135deg, #ff0062 0%, #ffaa00 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.pay-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.cancel-btn {
+  flex: 1;
+  padding: 12px;
+  background: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.cancel-btn:hover {
+  background: #5a6268;
+}
+
+/* Product Image Styles */
+.product-image {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.image-upload-section {
+  grid-column: span 2;
+}
+
+.image-upload-section input[type="file"] {
+  padding: 8px;
+  border: 2px dashed #e1e5e9;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.image-preview {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.preview-image {
+  max-width: 200px;
+  max-height: 150px;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* E-Mart Style Enhancements */
+.emart-card {
+  background: white;
+  border: 2px solid #ff0062;
+  border-radius: 15px;
+  padding: 20px;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.emart-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #ff0062, #ffaa00);
+}
+
+.emart-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(255, 0, 98, 0.2);
+  border-color: #ffaa00;
+}
+
+.price-tag {
+  background: linear-gradient(135deg, #ff0062 0%, #ffaa00 100%);
+  color: white;
+  padding: 5px 10px;
+  border-radius: 15px;
+  font-weight: bold;
+  font-size: 1.1rem;
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.stock-badge {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: #28a745;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.stock-badge.low-stock {
+  background: #ffc107;
+  color: #333;
+}
+
+.stock-badge.out-of-stock {
+  background: #dc3545;
+}
+
 @media (max-width: 768px) {
   .App {
     padding: 10px;
@@ -475,5 +760,19 @@ body {
   
   .cart-header {
     justify-content: center;
+  }
+  
+  .payment-modal {
+    padding: 20px;
+    margin: 10px;
+  }
+  
+  .theme-toggle {
+    position: static;
+    margin-top: 15px;
+  }
+  
+  .image-upload-section {
+    grid-column: span 1;
   }
 }

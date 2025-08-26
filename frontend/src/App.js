@@ -20,11 +20,20 @@ function App() {
     description: '',
     price: '',
     stock: '',
-    category: ''
+    category: '',
+    image: null
   });
   
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentInfo, setPaymentInfo] = useState({
+    cardNumber: '',
+    expiryDate: '',
+    cvv: '',
+    cardHolder: ''
+  });
 
   // 사용자 목록 조회
   const fetchUsers = async () => {
@@ -184,6 +193,47 @@ function App() {
     }
   };
 
+  // 다크 모드 토글
+  const toggleDarkMode = () => {
+    setIsDarkMode(!isDarkMode);
+  };
+
+  // 이미지 업로드 처리
+  const handleImageUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewProduct({...newProduct, image: reader.result});
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // 결제 모달 열기
+  const openPaymentModal = () => {
+    if (cart.length === 0) {
+      setMessage('장바구니가 비어있습니다.');
+      return;
+    }
+    setShowPaymentModal(true);
+  };
+
+  // 결제 처리
+  const processPayment = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    
+    // 결제 시뮬레이션 (3초 대기)
+    setTimeout(() => {
+      setShowPaymentModal(false);
+      setPaymentInfo({ cardNumber: '', expiryDate: '', cvv: '', cardHolder: '' });
+      createOrder(); // 실제 주문 생성
+      setLoading(false);
+      setMessage('🎉 결제가 완료되었습니다! 주문이 성공적으로 접수되었습니다.');
+    }, 3000);
+  };
+
   // 주문 생성
   const createOrder = async () => {
     if (cart.length === 0 || users.length === 0) {
@@ -234,6 +284,107 @@ function App() {
     }
   }, [message]);
 
+  // 로딩 스켈레톤 컴포넌트
+  const LoadingSkeleton = ({ count = 3 }) => {
+    return (
+      <div className="grid">
+        {[...Array(count)].map((_, index) => (
+          <div key={index} className="skeleton-card">
+            <div className="skeleton-header"></div>
+            <div className="skeleton-line"></div>
+            <div className="skeleton-line short"></div>
+            <div className="skeleton-footer"></div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // 결제 모달 컴포넌트
+  const PaymentModal = () => {
+    if (!showPaymentModal) return null;
+
+    return (
+      <div className="modal-overlay" onClick={() => setShowPaymentModal(false)}>
+        <div className="payment-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-header">
+            <h2>💳 E-MART PAY 결제</h2>
+            <button className="modal-close" onClick={() => setShowPaymentModal(false)}>×</button>
+          </div>
+          
+          <div className="payment-summary">
+            <h3>주문 요약</h3>
+            <div className="payment-items">
+              {cart.map(item => (
+                <div key={item.id} className="payment-item">
+                  <span>{item.name}</span>
+                  <span>₩{(item.price * item.quantity).toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+            <div className="payment-total">
+              <strong>총 결제금액: ₩{cart.reduce((sum, item) => sum + (item.price * item.quantity), 0).toLocaleString()}</strong>
+            </div>
+          </div>
+
+          <form onSubmit={processPayment} className="payment-form">
+            <div className="form-group">
+              <label>카드번호</label>
+              <input
+                type="text"
+                placeholder="1234-5678-9012-3456"
+                value={paymentInfo.cardNumber}
+                onChange={(e) => setPaymentInfo({...paymentInfo, cardNumber: e.target.value})}
+                maxLength="19"
+                required
+              />
+            </div>
+            
+            <div className="form-row">
+              <div className="form-group">
+                <label>유효기간</label>
+                <input
+                  type="text"
+                  placeholder="MM/YY"
+                  value={paymentInfo.expiryDate}
+                  onChange={(e) => setPaymentInfo({...paymentInfo, expiryDate: e.target.value})}
+                  maxLength="5"
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>CVV</label>
+                <input
+                  type="text"
+                  placeholder="123"
+                  value={paymentInfo.cvv}
+                  onChange={(e) => setPaymentInfo({...paymentInfo, cvv: e.target.value})}
+                  maxLength="3"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label>카드소유자명</label>
+              <input
+                type="text"
+                placeholder="홍길동"
+                value={paymentInfo.cardHolder}
+                onChange={(e) => setPaymentInfo({...paymentInfo, cardHolder: e.target.value})}
+                required
+              />
+            </div>
+
+            <button type="submit" className="payment-submit-btn" disabled={loading}>
+              {loading ? '💳 결제 처리 중...' : '💳 결제하기'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  };
+
   const renderTabContent = () => {
     switch (activeTab) {
       case 'users':
@@ -280,8 +431,7 @@ function App() {
 
             <section className="list-section">
               <h2>📋 사용자 목록</h2>
-              {loading && <div className="loading">로딩 중...</div>}
-              {users.length === 0 ? (
+              {loading ? <LoadingSkeleton count={4} /> : users.length === 0 ? (
                 <div className="no-items">등록된 사용자가 없습니다.</div>
               ) : (
                 <div className="grid">
@@ -366,6 +516,27 @@ function App() {
                     onChange={(e) => setNewProduct({...newProduct, category: e.target.value})}
                   />
                 </div>
+                
+                <div className="form-group">
+                  <label htmlFor="image">상품 이미지:</label>
+                  <div className="image-upload-container">
+                    <input
+                      type="file"
+                      id="image"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="image-upload-input"
+                    />
+                    <label htmlFor="image" className="image-upload-label">
+                      {newProduct.image ? '📷 이미지 변경' : '📷 이미지 선택'}
+                    </label>
+                    {newProduct.image && (
+                      <div className="image-preview">
+                        <img src={newProduct.image} alt="상품 미리보기" />
+                      </div>
+                    )}
+                  </div>
+                </div>
                 <button type="submit" disabled={loading} className="submit-btn">
                   {loading ? '추가 중...' : '상품 추가'}
                 </button>
@@ -374,20 +545,28 @@ function App() {
 
             <section className="list-section">
               <h2>📦 상품 목록</h2>
-              {loading && <div className="loading">로딩 중...</div>}
-              {products.length === 0 ? (
+              {loading ? <LoadingSkeleton count={6} /> : products.length === 0 ? (
                 <div className="no-items">등록된 상품이 없습니다.</div>
               ) : (
                 <div className="grid">
                   {products.map(product => (
-                    <div key={product.id} className="card">
+                    <div key={product.id} className="card product-card">
+                      {product.image && (
+                        <div className="product-image">
+                          <img src={product.image} alt={product.name} />
+                        </div>
+                      )}
                       <div className="card-info">
                         <h3>{product.name}</h3>
-                        <p>{product.description}</p>
-                        <p><strong>가격: ₩{product.price?.toLocaleString()}</strong></p>
-                        <p>재고: {product.stock}개</p>
-                        <p>카테고리: {product.category || 'N/A'}</p>
-                        <small>ID: {product.id}</small>
+                        <p className="product-description">{product.description}</p>
+                        <div className="price-badge">₩{product.price?.toLocaleString()}</div>
+                        <div className="product-details">
+                          <span className={`stock-badge ${product.stock > 0 ? 'in-stock' : 'out-of-stock'}`}>
+                            재고: {product.stock}개
+                          </span>
+                          <span className="category-tag">{product.category || 'N/A'}</span>
+                        </div>
+                        <small>상품코드: {product.id}</small>
                       </div>
                       <div className="card-actions">
                         <button 
