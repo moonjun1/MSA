@@ -1,4 +1,4 @@
-# React Frontend 사용자 가이드
+# React 프론트엔드 사용자 가이드
 
 ## 🎨 UI 개요
 
