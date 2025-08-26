@@ -261,6 +261,32 @@ body {
   margin: 0 auto;
 }
 
+.cart-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.clear-cart-btn {
+  padding: 8px 16px;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.clear-cart-btn:hover:not(:disabled) {
+  background: #c82333;
+}
+
+.clear-cart-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .cart-items {
   margin-bottom: 30px;
 }
@@ -271,11 +297,83 @@ body {
   border-radius: 10px;
   padding: 15px;
   margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cart-item-info {
+  flex: 1;
 }
 
 .cart-item-info h4 {
   margin-bottom: 8px;
   color: #333;
+}
+
+.quantity-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.quantity-btn {
+  width: 30px;
+  height: 30px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quantity-btn:hover:not(:disabled) {
+  background: #5a6fd8;
+}
+
+.quantity-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.quantity {
+  font-weight: 500;
+  min-width: 80px;
+  text-align: center;
+}
+
+.cart-item-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.remove-item-btn {
+  padding: 8px 12px;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  white-space: nowrap;
+}
+
+.remove-item-btn:hover:not(:disabled) {
+  background: #c82333;
+}
+
+.remove-item-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .cart-total {
@@ -359,5 +457,23 @@ body {
   
   .card-actions {
     flex-direction: column;
+  }
+  
+  .cart-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .cart-item-actions {
+    align-self: flex-end;
+    margin-top: 10px;
+  }
+  
+  .quantity-controls {
+    justify-content: center;
+  }
+  
+  .cart-header {
+    justify-content: center;
   }
 }

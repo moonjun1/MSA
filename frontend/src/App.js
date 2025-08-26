@@ -155,6 +155,35 @@ function App() {
     setMessage(`${product.name}이(가) 장바구니에 추가되었습니다!`);
   };
 
+  // 장바구니에서 상품 제거
+  const removeFromCart = (productId) => {
+    const item = cart.find(item => item.id === productId);
+    setCart(cart.filter(item => item.id !== productId));
+    setMessage(`${item?.name || '상품'}이(가) 장바구니에서 제거되었습니다.`);
+  };
+
+  // 장바구니 수량 변경
+  const updateCartQuantity = (productId, newQuantity) => {
+    if (newQuantity <= 0) {
+      removeFromCart(productId);
+      return;
+    }
+    
+    setCart(cart.map(item => 
+      item.id === productId 
+        ? { ...item, quantity: newQuantity }
+        : item
+    ));
+  };
+
+  // 장바구니 전체 비우기
+  const clearCart = () => {
+    if (window.confirm('장바구니를 모두 비우시겠습니까?')) {
+      setCart([]);
+      setMessage('장바구니가 비워졌습니다.');
+    }
+  };
+
   // 주문 생성
   const createOrder = async () => {
     if (cart.length === 0 || users.length === 0) {
@@ -171,6 +200,10 @@ function App() {
           quantity: item.quantity
         }))
       };
+      
+      console.log('Order Request:', orderRequest);
+      console.log('Users:', users);
+      console.log('Cart:', cart);
       
       await axios.post('/orders', orderRequest);
       setCart([]);
@@ -388,27 +421,64 @@ function App() {
               <div className="no-items">장바구니가 비어있습니다.</div>
             ) : (
               <>
+                <div className="cart-header">
+                  <button 
+                    onClick={clearCart}
+                    className="clear-cart-btn"
+                    disabled={loading || cart.length === 0}
+                  >
+                    🗑️ 장바구니 비우기
+                  </button>
+                </div>
+                
                 <div className="cart-items">
                   {cart.map(item => (
                     <div key={item.id} className="cart-item">
                       <div className="cart-item-info">
                         <h4>{item.name}</h4>
                         <p>가격: ₩{item.price?.toLocaleString()}</p>
-                        <p>수량: {item.quantity}</p>
+                        <div className="quantity-controls">
+                          <button 
+                            onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
+                            className="quantity-btn"
+                            disabled={loading}
+                          >
+                            -
+                          </button>
+                          <span className="quantity">수량: {item.quantity}</span>
+                          <button 
+                            onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
+                            className="quantity-btn"
+                            disabled={loading}
+                          >
+                            +
+                          </button>
+                        </div>
                         <p><strong>소계: ₩{(item.price * item.quantity)?.toLocaleString()}</strong></p>
+                      </div>
+                      <div className="cart-item-actions">
+                        <button 
+                          onClick={() => removeFromCart(item.id)}
+                          className="remove-item-btn"
+                          disabled={loading}
+                        >
+                          🗑️ 제거
+                        </button>
                       </div>
                     </div>
                   ))}
                 </div>
                 <div className="cart-total">
                   <h3>총 금액: ₩{cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)?.toLocaleString()}</h3>
-                  <button 
-                    onClick={createOrder}
-                    className="order-btn"
-                    disabled={loading || cart.length === 0}
-                  >
-                    {loading ? '주문 중...' : '주문하기'}
-                  </button>
+                  <div className="cart-actions">
+                    <button 
+                      onClick={createOrder}
+                      className="order-btn"
+                      disabled={loading || cart.length === 0}
+                    >
+                      {loading ? '주문 중...' : '주문하기'}
+                    </button>
+                  </div>
                 </div>
               </>
             )}
